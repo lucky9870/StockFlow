@@ -1,9 +1,10 @@
 import { useEffect, useState } from 'react';
 import { toast } from 'sonner';
-import { Building2, Bell, User, Shield, Save } from 'lucide-react';
+import { Building2, Bell, User, Shield, Save, Sun, Moon } from 'lucide-react';
 import { authApi, settingsApi, usersApi } from '@/services/api';
 import { useAuth } from '@/context/AuthContext';
 import { useSettings } from '@/context/SettingsContext';
+import { useTheme } from '@/context/ThemeContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -39,6 +40,7 @@ const TIMEZONES = ['Asia/Kolkata', 'UTC', 'Asia/Dubai', 'Asia/Singapore', 'Europ
 export function SettingsPage() {
   const { user, isAdmin, updateLocalUser } = useAuth();
   const { settings, setSettings } = useSettings();
+  const { theme, setTheme } = useTheme();
 
   // Business form state
   const [bizForm, setBizForm] = useState({
@@ -166,6 +168,41 @@ export function SettingsPage() {
 
   return (
     <div className="space-y-6">
+      <Card>
+        <CardContent className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="text-sm font-semibold text-slate-900">Appearance</h3>
+            <p className="text-xs text-slate-500">Switch between Light and Dark theme for your workspace.</p>
+          </div>
+          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-700 dark:bg-slate-800">
+            <button
+              type="button"
+              onClick={() => setTheme('light')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                theme === 'light'
+                  ? 'bg-white text-slate-900 shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Sun className="h-3.5 w-3.5 text-amber-500" />
+              Light
+            </button>
+            <button
+              type="button"
+              onClick={() => setTheme('dark')}
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium transition-all ${
+                theme === 'dark'
+                  ? 'bg-slate-900 text-white shadow-sm'
+                  : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
+              }`}
+            >
+              <Moon className="h-3.5 w-3.5 text-indigo-400" />
+              Dark
+            </button>
+          </div>
+        </CardContent>
+      </Card>
+
       <Tabs defaultValue="business">
         <TabsList>
           <TabsTrigger value="business">

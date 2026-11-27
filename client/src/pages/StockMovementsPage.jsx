@@ -248,53 +248,98 @@ export function StockMovementsPage() {
               />
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date & Time</TableHead>
-                  <TableHead>Product</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Qty</TableHead>
-                  <TableHead>Prev → New</TableHead>
-                  <TableHead>Reason</TableHead>
-                  <TableHead>Reference #</TableHead>
-                  <TableHead>User</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {movements.map((m) => (
-                  <TableRow key={m._id}>
-                    <TableCell className="whitespace-nowrap text-xs text-slate-500">
-                      {formatDateTime(m.createdAt)}
-                    </TableCell>
-                    <TableCell>
-                      <div className="font-medium text-slate-900">{m.product?.name || 'Deleted Product'}</div>
-                      <div className="font-mono text-[11px] text-slate-400">{m.product?.sku || ''}</div>
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={movementVariant(m.type)}>{m.type}</Badge>
-                    </TableCell>
-                    <TableCell className="font-semibold tabular-nums text-slate-900">
-                      {m.quantity} {m.product?.unit || ''}
-                    </TableCell>
-                    <TableCell className="tabular-nums text-xs text-slate-600">
-                      <span className="text-slate-400">{m.previousStock}</span> →{' '}
-                      <span className="font-semibold text-slate-900">{m.newStock}</span>
-                    </TableCell>
-                    <TableCell className="max-w-[220px] truncate text-xs text-slate-700">
-                      {m.reason}
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-slate-500">
-                      {m.referenceNumber || '—'}
-                    </TableCell>
-                    <TableCell className="text-xs text-slate-600">
-                      <div>{m.user?.name || 'System'}</div>
-                      <div className="text-[10px] text-slate-400">{m.user?.role || ''}</div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
+            <>
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Date &amp; Time</TableHead>
+                      <TableHead>Product</TableHead>
+                      <TableHead>Type</TableHead>
+                      <TableHead>Change</TableHead>
+                      <TableHead>Prev → New</TableHead>
+                      <TableHead>Reason</TableHead>
+                      <TableHead>Reference #</TableHead>
+                      <TableHead>User</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {movements.map((m) => {
+                      const delta = m.newStock - m.previousStock;
+                      const isPositive = delta >= 0;
+                      return (
+                        <TableRow key={m._id}>
+                          <TableCell className="whitespace-nowrap text-xs text-slate-500">
+                            {formatDateTime(m.createdAt)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="font-medium text-slate-900">{m.product?.name || 'Deleted Product'}</div>
+                            <div className="font-mono text-[11px] text-slate-400">{m.product?.sku || ''}</div>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={movementVariant(m.type)}>{m.type}</Badge>
+                          </TableCell>
+                          <TableCell
+                            className={`font-semibold tabular-nums ${
+                              isPositive ? 'text-emerald-600' : 'text-rose-600'
+                            }`}
+                          >
+                            {isPositive ? '+' : '−'}
+                            {m.quantity} {m.product?.unit || ''}
+                          </TableCell>
+                          <TableCell className="tabular-nums text-xs text-slate-600">
+                            <span className="text-slate-400">{m.previousStock}</span> →{' '}
+                            <span className="font-semibold text-slate-900">{m.newStock}</span>
+                          </TableCell>
+                          <TableCell className="max-w-[220px] truncate text-xs text-slate-700">
+                            {m.reason}
+                          </TableCell>
+                          <TableCell className="font-mono text-xs text-slate-500">
+                            {m.referenceNumber || '—'}
+                          </TableCell>
+                          <TableCell className="text-xs text-slate-600">
+                            <div>{m.user?.name || 'System'}</div>
+                            <div className="text-[10px] text-slate-400">{m.user?.role || ''}</div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+
+              <div className="divide-y divide-slate-100 md:hidden">
+                {movements.map((m) => {
+                  const delta = m.newStock - m.previousStock;
+                  const isPositive = delta >= 0;
+                  return (
+                    <div key={m._id} className="p-4 space-y-2">
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="min-w-0">
+                          <div className="font-medium text-sm text-slate-900 truncate">
+                            {m.product?.name || 'Deleted Product'}
+                          </div>
+                          <div className="text-[11px] text-slate-400">{formatDateTime(m.createdAt)}</div>
+                        </div>
+                        <Badge variant={movementVariant(m.type)}>{m.type}</Badge>
+                      </div>
+                      <div className="flex items-center justify-between text-xs">
+                        <span
+                          className={`font-semibold tabular-nums ${
+                            isPositive ? 'text-emerald-600' : 'text-rose-600'
+                          }`}
+                        >
+                          {isPositive ? '+' : '−'}
+                          {m.quantity} {m.product?.unit || ''} ({m.previousStock} → {m.newStock})
+                        </span>
+                        <span className="text-slate-500">{m.user?.name || 'System'}</span>
+                      </div>
+                      <p className="text-xs text-slate-600">{m.reason}</p>
+                    </div>
+                  );
+                })}
+              </div>
+            </>
           )}
         </CardContent>
 

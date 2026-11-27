@@ -4,6 +4,7 @@ const Supplier = require('../models/Supplier');
 const { StockMovement } = require('../models/StockMovement');
 const { AppError, asyncHandler } = require('../utils/errors');
 const { syncProductStockAlerts } = require('../services/notificationService');
+const { invalidateAiCache } = require('../services/aiProviderService');
 const { toCsv } = require('../utils/csv');
 
 function buildProductFilter(query) {
@@ -156,6 +157,7 @@ const createProduct = asyncHandler(async (req, res) => {
   }
 
   await syncProductStockAlerts(product);
+  invalidateAiCache();
 
   const populated = await Product.findById(product._id)
     .populate('category', 'name slug color')
@@ -223,6 +225,7 @@ const updateProduct = asyncHandler(async (req, res) => {
   }
 
   await syncProductStockAlerts(product);
+  invalidateAiCache();
 
   const populated = await Product.findById(product._id)
     .populate('category', 'name slug color')
@@ -242,6 +245,7 @@ const deleteProduct = asyncHandler(async (req, res) => {
   }
 
   await Product.deleteOne({ _id: product._id });
+  invalidateAiCache();
 
   res.json({
     success: true,
@@ -257,6 +261,7 @@ const bulkActionProducts = asyncHandler(async (req, res) => {
 
   if (action === 'delete') {
     const result = await Product.deleteMany({ _id: { $in: productIds } });
+    invalidateAiCache();
     return res.json({
       success: true,
       message: `${result.deletedCount} product(s) deleted.`,

@@ -388,132 +388,235 @@ export function InventoryPage() {
               />
             </div>
           ) : (
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead className="w-10">
-                    <input
-                      type="checkbox"
-                      checked={products.length > 0 && selectedIds.length === products.length}
-                      onChange={toggleSelectAll}
-                      className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
-                      aria-label="Select all products"
-                    />
-                  </TableHead>
-                  <TableHead>
-                    <button onClick={() => handleSort('name')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      Product <ArrowUpDown className="h-3 w-3" />
-                    </button>
-                  </TableHead>
-                  <TableHead>SKU</TableHead>
-                  <TableHead>Category</TableHead>
-                  <TableHead>
-                    <button onClick={() => handleSort('currentStock')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      Stock <ArrowUpDown className="h-3 w-3" />
-                    </button>
-                  </TableHead>
-                  <TableHead>Min Level</TableHead>
-                  <TableHead>Unit</TableHead>
-                  <TableHead>Cost</TableHead>
-                  <TableHead>
-                    <button onClick={() => handleSort('sellingPrice')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      Selling <ArrowUpDown className="h-3 w-3" />
-                    </button>
-                  </TableHead>
-                  <TableHead>Supplier</TableHead>
-                  <TableHead>
-                    <button onClick={() => handleSort('stockStatus')} className="inline-flex items-center gap-1 hover:text-slate-900">
-                      Status <ArrowUpDown className="h-3 w-3" />
-                    </button>
-                  </TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {products.map((prod) => (
-                  <TableRow key={prod._id} data-state={selectedIds.includes(prod._id) ? 'selected' : undefined}>
-                    <TableCell>
-                      <input
-                        type="checkbox"
-                        checked={selectedIds.includes(prod._id)}
-                        onChange={() => toggleSelect(prod._id)}
-                        className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
-                        aria-label={`Select ${prod.name}`}
-                      />
-                    </TableCell>
-                    <TableCell>
-                      <button
-                        onClick={() => openDetails(prod._id)}
-                        className="font-medium text-slate-900 hover:text-blue-600 text-left"
-                      >
-                        {prod.name}
-                      </button>
-                    </TableCell>
-                    <TableCell className="font-mono text-xs text-slate-500">{prod.sku}</TableCell>
-                    <TableCell>
-                      <span className="inline-flex items-center gap-1.5 text-xs text-slate-700">
-                        <span
-                          className="h-2 w-2 rounded-full"
-                          style={{ backgroundColor: prod.category?.color || '#64748B' }}
+            <>
+              {/* Desktop Table */}
+              <div className="hidden md:block">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead className="w-10">
+                        <input
+                          type="checkbox"
+                          checked={products.length > 0 && selectedIds.length === products.length}
+                          onChange={toggleSelectAll}
+                          className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                          aria-label="Select all products"
                         />
-                        {prod.category?.name || '—'}
-                      </span>
-                    </TableCell>
-                    <TableCell className="font-semibold tabular-nums text-slate-900">{prod.currentStock}</TableCell>
-                    <TableCell className="tabular-nums text-slate-500">{prod.minStockLevel}</TableCell>
-                    <TableCell className="text-xs text-slate-500">{prod.unit}</TableCell>
-                    <TableCell className="tabular-nums text-slate-600">{formatCurrency(prod.costPrice, sym)}</TableCell>
-                    <TableCell className="font-medium tabular-nums text-slate-900">
-                      {formatCurrency(prod.sellingPrice, sym)}
-                    </TableCell>
-                    <TableCell className="max-w-[140px] truncate text-xs text-slate-600">
-                      {prod.supplier?.companyName || prod.supplier?.name || '—'}
-                    </TableCell>
-                    <TableCell>
+                      </TableHead>
+                      <TableHead>
+                        <button onClick={() => handleSort('name')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                          Product <ArrowUpDown className="h-3 w-3" />
+                        </button>
+                      </TableHead>
+                      <TableHead>Category</TableHead>
+                      <TableHead>
+                        <button onClick={() => handleSort('currentStock')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                          Stock Level <ArrowUpDown className="h-3 w-3" />
+                        </button>
+                      </TableHead>
+                      <TableHead>Cost / Sell</TableHead>
+                      <TableHead>Supplier</TableHead>
+                      <TableHead>
+                        <button onClick={() => handleSort('stockStatus')} className="inline-flex items-center gap-1 hover:text-slate-900">
+                          Status <ArrowUpDown className="h-3 w-3" />
+                        </button>
+                      </TableHead>
+                      <TableHead className="text-right">Actions</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {products.map((prod) => {
+                      const ratio =
+                        prod.minStockLevel > 0
+                          ? Math.min(100, Math.round((prod.currentStock / (prod.minStockLevel * 2)) * 100))
+                          : prod.currentStock > 0
+                          ? 100
+                          : 0;
+                      const barColor =
+                        prod.stockStatus === 'Out of Stock'
+                          ? 'bg-rose-500'
+                          : prod.stockStatus === 'Low Stock'
+                          ? 'bg-amber-500'
+                          : 'bg-emerald-500';
+                      return (
+                        <TableRow key={prod._id} data-state={selectedIds.includes(prod._id) ? 'selected' : undefined}>
+                          <TableCell>
+                            <input
+                              type="checkbox"
+                              checked={selectedIds.includes(prod._id)}
+                              onChange={() => toggleSelect(prod._id)}
+                              className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                              aria-label={`Select ${prod.name}`}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2.5">
+                              <div
+                                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-xs font-semibold text-white"
+                                style={{ backgroundColor: prod.category?.color || '#4F46E5' }}
+                              >
+                                {prod.name.slice(0, 2).toUpperCase()}
+                              </div>
+                              <div className="min-w-0">
+                                <button
+                                  onClick={() => openDetails(prod._id)}
+                                  className="font-medium text-slate-900 hover:text-indigo-600 text-left block truncate max-w-[220px]"
+                                >
+                                  {prod.name}
+                                </button>
+                                <div className="font-mono text-[11px] text-slate-400">{prod.sku}</div>
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <span className="inline-flex items-center gap-1.5 text-xs text-slate-700">
+                              <span
+                                className="h-2 w-2 rounded-full"
+                                style={{ backgroundColor: prod.category?.color || '#64748B' }}
+                              />
+                              {prod.category?.name || '—'}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            <div className="w-28 space-y-1">
+                              <div className="flex items-center justify-between text-xs tabular-nums">
+                                <span className="font-semibold text-slate-900">
+                                  {prod.currentStock} {prod.unit}
+                                </span>
+                                <span className="text-[10px] text-slate-400">min {prod.minStockLevel}</span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-slate-100">
+                                <div className={`h-full rounded-full ${barColor}`} style={{ width: `${ratio}%` }} />
+                              </div>
+                            </div>
+                          </TableCell>
+                          <TableCell>
+                            <div className="text-xs font-semibold tabular-nums text-slate-900">
+                              {formatCurrency(prod.sellingPrice, sym)}
+                            </div>
+                            <div className="text-[11px] tabular-nums text-slate-400">
+                              Cost {formatCurrency(prod.costPrice, sym)}
+                            </div>
+                          </TableCell>
+                          <TableCell className="max-w-[140px] truncate text-xs text-slate-600">
+                            {prod.supplier?.companyName || prod.supplier?.name || '—'}
+                          </TableCell>
+                          <TableCell>
+                            <StockStatusBadge status={prod.stockStatus} />
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="inline-flex items-center gap-1">
+                              <Button
+                                size="icon"
+                                variant="ghost"
+                                className="h-7 w-7"
+                                title="View details"
+                                onClick={() => openDetails(prod._id)}
+                              >
+                                <Eye className="h-3.5 w-3.5" />
+                              </Button>
+                              {canManage && (
+                                <>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-7 w-7"
+                                    title="Edit product"
+                                    onClick={() => {
+                                      setEditingProduct(prod);
+                                      setFormOpen(true);
+                                    }}
+                                  >
+                                    <Pencil className="h-3.5 w-3.5" />
+                                  </Button>
+                                  <Button
+                                    size="icon"
+                                    variant="ghost"
+                                    className="h-7 w-7 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                                    title="Delete product"
+                                    onClick={() => setDeleteTarget(prod)}
+                                  >
+                                    <Trash2 className="h-3.5 w-3.5" />
+                                  </Button>
+                                </>
+                              )}
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                </Table>
+              </div>
+
+              {/* Mobile Card List */}
+              <div className="divide-y divide-slate-100 md:hidden">
+                {products.map((prod) => (
+                  <div key={prod._id} className="p-4 space-y-2.5">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex items-center gap-2.5 min-w-0">
+                        <input
+                          type="checkbox"
+                          checked={selectedIds.includes(prod._id)}
+                          onChange={() => toggleSelect(prod._id)}
+                          className="h-4 w-4 rounded border-slate-300 text-indigo-600 shrink-0"
+                        />
+                        <div className="min-w-0">
+                          <button
+                            onClick={() => openDetails(prod._id)}
+                            className="font-semibold text-sm text-slate-900 text-left truncate block"
+                          >
+                            {prod.name}
+                          </button>
+                          <div className="text-[11px] font-mono text-slate-400">
+                            {prod.sku} · {prod.category?.name || '—'}
+                          </div>
+                        </div>
+                      </div>
                       <StockStatusBadge status={prod.stockStatus} />
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="inline-flex items-center gap-1">
-                        <Button
-                          size="icon"
-                          variant="ghost"
-                          className="h-7 w-7"
-                          title="View details"
-                          onClick={() => openDetails(prod._id)}
-                        >
-                          <Eye className="h-3.5 w-3.5" />
+                    </div>
+
+                    <div className="grid grid-cols-3 gap-2 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+                      <div>
+                        <div className="text-[10px] text-slate-400">Stock</div>
+                        <div className="font-semibold tabular-nums">
+                          {prod.currentStock} {prod.unit}
+                        </div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-slate-400">Min Level</div>
+                        <div className="tabular-nums text-slate-600">{prod.minStockLevel}</div>
+                      </div>
+                      <div>
+                        <div className="text-[10px] text-slate-400">Price</div>
+                        <div className="font-semibold tabular-nums">{formatCurrency(prod.sellingPrice, sym)}</div>
+                      </div>
+                    </div>
+
+                    <div className="flex items-center justify-between text-xs text-slate-500">
+                      <span className="truncate max-w-[180px]">{prod.supplier?.companyName || '—'}</span>
+                      <div className="flex items-center gap-1">
+                        <Button size="sm" variant="ghost" onClick={() => openDetails(prod._id)}>
+                          View
                         </Button>
                         {canManage && (
-                          <>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-7 w-7"
-                              title="Edit product"
-                              onClick={() => {
-                                setEditingProduct(prod);
-                                setFormOpen(true);
-                              }}
-                            >
-                              <Pencil className="h-3.5 w-3.5" />
-                            </Button>
-                            <Button
-                              size="icon"
-                              variant="ghost"
-                              className="h-7 w-7 text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                              title="Delete product"
-                              onClick={() => setDeleteTarget(prod)}
-                            >
-                              <Trash2 className="h-3.5 w-3.5" />
-                            </Button>
-                          </>
+                          <Button
+                            size="sm"
+                            variant="ghost"
+                            onClick={() => {
+                              setEditingProduct(prod);
+                              setFormOpen(true);
+                            }}
+                          >
+                            Edit
+                          </Button>
                         )}
                       </div>
-                    </TableCell>
-                  </TableRow>
+                    </div>
+                  </div>
                 ))}
-              </TableBody>
-            </Table>
+              </div>
+            </>
           )}
         </CardContent>
 

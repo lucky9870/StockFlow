@@ -1,4 +1,5 @@
 import { useEffect, useState, useCallback, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import {
   ShoppingCart,
   Download,
@@ -8,6 +9,8 @@ import {
   XCircle,
   ClipboardCheck,
   AlertTriangle,
+  Sparkles,
+  ArrowRight,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { reordersApi, suppliersApi } from '@/services/api';
@@ -56,6 +59,7 @@ import { EmptyState } from '@/components/shared/EmptyState';
 export function ReorderManagementPage() {
   const { canManage } = useAuth();
   const { settings, refreshNotifications } = useSettings();
+  const navigate = useNavigate();
   const sym = settings.currencySymbol || '₹';
 
   const [tab, setTab] = useState('suggestions');
@@ -359,9 +363,9 @@ export function ReorderManagementPage() {
         {/* Tab 1: Reorder Suggestions */}
         <TabsContent value="suggestions" className="space-y-4">
           {suggestions.length > 0 && (
-            <div className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white px-4 py-3 text-xs">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3 text-xs">
               <div className="flex items-center gap-2 text-slate-600">
-                <AlertTriangle className="h-4 w-4 text-amber-500" />
+                <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0" />
                 <span>
                   <strong className="text-slate-900">{suggestions.length}</strong> SKU(s) below threshold.
                   Estimated total restock budget:{' '}
@@ -370,9 +374,16 @@ export function ReorderManagementPage() {
                   </strong>
                 </span>
               </div>
-              {canManage && selectedIds.length === 0 && (
-                <span className="text-slate-400">Select items below to generate purchase orders</span>
-              )}
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => navigate('/ai-insights?tab=reorders')}
+                  className="inline-flex items-center gap-1 font-medium text-violet-700 hover:text-violet-800"
+                >
+                  <Sparkles className="h-3.5 w-3.5" />
+                  View AI Demand Reasoning
+                  <ArrowRight className="h-3 w-3" />
+                </button>
+              </div>
             </div>
           )}
 
@@ -393,62 +404,142 @@ export function ReorderManagementPage() {
                   />
                 </div>
               ) : (
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-10">
-                        <input
-                          type="checkbox"
-                          checked={suggestions.length > 0 && selectedIds.length === suggestions.length}
-                          onChange={toggleSelectAll}
-                          className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
-                        />
-                      </TableHead>
-                      <TableHead>Product</TableHead>
-                      <TableHead>Status</TableHead>
-                      <TableHead>Urgency</TableHead>
-                      <TableHead>Current / Min</TableHead>
-                      <TableHead>Reorder Qty</TableHead>
-                      <TableHead>Supplier</TableHead>
-                      <TableHead>Est. Cost</TableHead>
-                      <TableHead>Open PO</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
+                <>
+                  <div className="hidden md:block">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead className="w-10">
+                            <input
+                              type="checkbox"
+                              checked={suggestions.length > 0 && selectedIds.length === suggestions.length}
+                              onChange={toggleSelectAll}
+                              className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                            />
+                          </TableHead>
+                          <TableHead>Product</TableHead>
+                          <TableHead>Status</TableHead>
+                          <TableHead>Urgency</TableHead>
+                          <TableHead>Current / Min</TableHead>
+                          <TableHead>Reorder Qty</TableHead>
+                          <TableHead>Supplier</TableHead>
+                          <TableHead>Est. Cost</TableHead>
+                          <TableHead>Open PO</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {suggestions.map((item) => {
+                          const qtyVal = customQtys[item._id] ?? item.recommendedQuantity;
+                          const estCost = (Number(qtyVal) || 0) * (item.costPrice || 0);
+                          return (
+                            <TableRow key={item._id} data-state={selectedIds.includes(item._id) ? 'selected' : undefined}>
+                              <TableCell>
+                                <input
+                                  type="checkbox"
+                                  checked={selectedIds.includes(item._id)}
+                                  onChange={() => toggleSelect(item._id)}
+                                  className="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600"
+                                />
+                              </TableCell>
+                              <TableCell>
+                                <div className="font-medium text-slate-900">{item.name}</div>
+                                <div className="font-mono text-[11px] text-slate-400">{item.sku}</div>
+                              </TableCell>
+                              <TableCell>
+                                <StockStatusBadge status={item.stockStatus} />
+                              </TableCell>
+                              <TableCell>
+                                <span
+                                  className={`inline-flex rounded border px-2 py-0.5 text-xs font-medium ${getUrgencyConfig(
+                                    item.urgency
+                                  )}`}
+                                >
+                                  {item.urgency}
+                                </span>
+                              </TableCell>
+                              <TableCell className="tabular-nums text-xs">
+                                <span className="font-semibold text-slate-900">{item.currentStock}</span>{' '}
+                                <span className="text-slate-400">/ {item.minStockLevel} {item.unit}</span>
+                              </TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-1.5">
+                                  <Input
+                                    type="number"
+                                    min="1"
+                                    value={qtyVal}
+                                    onChange={(e) =>
+                                      setCustomQtys((prev) => ({
+                                        ...prev,
+                                        [item._id]: Math.max(0, Number(e.target.value)),
+                                      }))
+                                    }
+                                    className="h-8 w-20 text-xs tabular-nums"
+                                  />
+                                  <span className="text-xs text-slate-500">{item.unit}</span>
+                                </div>
+                              </TableCell>
+                              <TableCell className="max-w-[160px] truncate text-xs text-slate-700">
+                                {item.supplier?.companyName || item.supplier?.name || '—'}
+                              </TableCell>
+                              <TableCell className="font-medium tabular-nums text-slate-900">
+                                {formatCurrency(estCost, sym)}
+                              </TableCell>
+                              <TableCell className="text-xs">
+                                {item.openOrder ? (
+                                  <span className="inline-flex rounded border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[11px] font-medium text-indigo-700">
+                                    {item.openOrder.poNumber} ({item.openOrder.status})
+                                  </span>
+                                ) : (
+                                  <span className="text-slate-400">None</span>
+                                )}
+                              </TableCell>
+                            </TableRow>
+                          );
+                        })}
+                      </TableBody>
+                    </Table>
+                  </div>
+
+                  {/* Mobile Card List */}
+                  <div className="divide-y divide-slate-100 md:hidden">
                     {suggestions.map((item) => {
                       const qtyVal = customQtys[item._id] ?? item.recommendedQuantity;
                       const estCost = (Number(qtyVal) || 0) * (item.costPrice || 0);
                       return (
-                        <TableRow key={item._id} data-state={selectedIds.includes(item._id) ? 'selected' : undefined}>
-                          <TableCell>
-                            <input
-                              type="checkbox"
-                              checked={selectedIds.includes(item._id)}
-                              onChange={() => toggleSelect(item._id)}
-                              className="h-3.5 w-3.5 rounded border-slate-300 text-blue-600"
-                            />
-                          </TableCell>
-                          <TableCell>
-                            <div className="font-medium text-slate-900">{item.name}</div>
-                            <div className="font-mono text-[11px] text-slate-400">{item.sku}</div>
-                          </TableCell>
-                          <TableCell>
-                            <StockStatusBadge status={item.stockStatus} />
-                          </TableCell>
-                          <TableCell>
+                        <div key={item._id} className="p-4 space-y-2.5">
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <input
+                                type="checkbox"
+                                checked={selectedIds.includes(item._id)}
+                                onChange={() => toggleSelect(item._id)}
+                                className="h-4 w-4 rounded border-slate-300 text-indigo-600 shrink-0"
+                              />
+                              <div className="min-w-0">
+                                <div className="font-semibold text-sm text-slate-900 truncate">{item.name}</div>
+                                <div className="text-[11px] font-mono text-slate-400">{item.sku}</div>
+                              </div>
+                            </div>
                             <span
-                              className={`inline-flex rounded border px-2 py-0.5 text-xs font-medium ${getUrgencyConfig(
+                              className={`inline-flex rounded border px-2 py-0.5 text-[11px] font-medium shrink-0 ${getUrgencyConfig(
                                 item.urgency
                               )}`}
                             >
                               {item.urgency}
                             </span>
-                          </TableCell>
-                          <TableCell className="tabular-nums text-xs">
-                            <span className="font-semibold text-slate-900">{item.currentStock}</span>{' '}
-                            <span className="text-slate-400">/ {item.minStockLevel} {item.unit}</span>
-                          </TableCell>
-                          <TableCell>
+                          </div>
+                          <div className="flex items-center justify-between text-xs">
+                            <span className="text-slate-600 tabular-nums">
+                              Stock: <strong>{item.currentStock}</strong> / {item.minStockLevel} {item.unit}
+                            </span>
+                            <span className="font-semibold tabular-nums text-slate-900">
+                              {formatCurrency(estCost, sym)}
+                            </span>
+                          </div>
+                          <div className="flex items-center justify-between gap-2">
+                            <span className="truncate text-xs text-slate-500">
+                              {item.supplier?.companyName || '—'}
+                            </span>
                             <div className="flex items-center gap-1.5">
                               <Input
                                 type="number"
@@ -464,27 +555,12 @@ export function ReorderManagementPage() {
                               />
                               <span className="text-xs text-slate-500">{item.unit}</span>
                             </div>
-                          </TableCell>
-                          <TableCell className="max-w-[160px] truncate text-xs text-slate-700">
-                            {item.supplier?.companyName || item.supplier?.name || '—'}
-                          </TableCell>
-                          <TableCell className="font-medium tabular-nums text-slate-900">
-                            {formatCurrency(estCost, sym)}
-                          </TableCell>
-                          <TableCell className="text-xs">
-                            {item.openOrder ? (
-                              <span className="inline-flex rounded border border-blue-200 bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-700">
-                                {item.openOrder.poNumber} ({item.openOrder.status})
-                              </span>
-                            ) : (
-                              <span className="text-slate-400">None</span>
-                            )}
-                          </TableCell>
-                        </TableRow>
+                          </div>
+                        </div>
                       );
                     })}
-                  </TableBody>
-                </Table>
+                  </div>
+                </>
               )}
             </CardContent>
           </Card>

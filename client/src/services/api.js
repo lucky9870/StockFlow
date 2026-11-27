@@ -113,4 +113,13 @@ export const searchApi = {
   query: (q) => api.get('/search', { params: { q } }).then((r) => r.data),
 };
 
+export const aiApi = {
+  insights: (params) => api.get('/ai/insights', { params }).then((r) => r.data),
+  forecast: (params) => api.get('/ai/forecast', { params }).then((r) => r.data),
+  inventoryHealth: (params) => api.get('/ai/inventory-health', { params }).then((r) => r.data),
+  reorderRecommendations: (params) =>
+    api.get('/ai/reorder-recommendations', { params }).then((r) => r.data),
+  chat: (data) => api.post('/ai/chat', data, { timeout: 25000 }).then((r) => r.data),
+};
+
 export default api;

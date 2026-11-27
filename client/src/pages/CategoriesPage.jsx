@@ -185,14 +185,17 @@ export function CategoriesPage() {
       ) : (
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {categories.map((cat) => (
-            <Card key={cat._id} className="transition-shadow hover:shadow-sm">
+            <Card key={cat._id} className="overflow-hidden transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md">
+              <div className="h-1.5 w-full" style={{ backgroundColor: cat.color || '#4F46E5' }} />
               <CardContent className="p-5">
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2.5 min-w-0">
-                    <span
-                      className="h-3.5 w-3.5 shrink-0 rounded-full"
-                      style={{ backgroundColor: cat.color || '#2563EB' }}
-                    />
+                    <div
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-white shadow-sm"
+                      style={{ backgroundColor: cat.color || '#4F46E5' }}
+                    >
+                      <Tags className="h-4 w-4" />
+                    </div>
                     <h3 className="truncate text-sm font-semibold text-slate-900">{cat.name}</h3>
                   </div>
 

@@ -5,6 +5,7 @@ const {
   syncProductStockAlerts,
   createAdjustmentNotification,
 } = require('./notificationService');
+const { invalidateAiCache } = require('./aiProviderService');
 
 /**
  * Applies a stock change safely, preventing negative stock,
@@ -103,6 +104,7 @@ async function applyStockMovement({
   if (type === 'Adjustment') {
     await createAdjustmentNotification(product, movement);
   }
+  invalidateAiCache();
 
   return { product, movement };
 }

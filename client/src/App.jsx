@@ -1,5 +1,6 @@
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Toaster } from 'sonner';
+import { ThemeProvider, useTheme } from '@/context/ThemeContext';
 import { AuthProvider } from '@/context/AuthContext';
 import { SettingsProvider } from '@/context/SettingsContext';
 import { ProtectedRoute } from '@/components/shared/ProtectedRoute';
@@ -14,8 +15,10 @@ import { StockMovementsPage } from '@/pages/StockMovementsPage';
 import { ReorderManagementPage } from '@/pages/ReorderManagementPage';
 import { ReportsPage } from '@/pages/ReportsPage';
 import { SettingsPage } from '@/pages/SettingsPage';
+import { AiInsightsPage } from '@/pages/AiInsightsPage';
 
-export default function App() {
+function AppRoutes() {
+  const { theme } = useTheme();
   return (
     <AuthProvider>
       <SettingsProvider>
@@ -33,6 +36,8 @@ export default function App() {
                 <Route path="/stock-movements" element={<StockMovementsPage />} />
                 <Route path="/reorders" element={<ReorderManagementPage />} />
                 <Route path="/reports" element={<ReportsPage />} />
+                <Route path="/ai-insights" element={<AiInsightsPage />} />
+                <Route path="/ai-assistant" element={<AiInsightsPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>
             </Route>
@@ -40,8 +45,16 @@ export default function App() {
             <Route path="*" element={<Navigate to="/" replace />} />
           </Routes>
         </BrowserRouter>
-        <Toaster position="top-right" richColors closeButton />
+        <Toaster theme={theme} position="top-right" richColors closeButton />
       </SettingsProvider>
     </AuthProvider>
+  );
+}
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppRoutes />
+    </ThemeProvider>
   );
 }
